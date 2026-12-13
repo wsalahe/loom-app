@@ -36,19 +36,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            set -x
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            ./gradlew connectedDebugAndroidTest --no-daemon \
-              -Pandroid.testInstrumentationRunnerArguments.mode="${{ inputs.mode }}" \
-              -Pandroid.testInstrumentationRunnerArguments.email="${{ inputs.email }}" \
-              -Pandroid.testInstrumentationRunnerArguments.password="${{ inputs.password }}" \
-              -Pandroid.testInstrumentationRunnerArguments.code="${{ inputs.code }}" \
-              -Pandroid.testInstrumentationRunnerArguments.newemail="${{ inputs.newemail }}" \
-              -Pandroid.testInstrumentationRunnerArguments.peer="${{ inputs.peer }}" \
-              -Pandroid.testInstrumentationRunnerArguments.peeremail="${{ inputs.peeremail }}" \
-              -Pandroid.testInstrumentationRunnerArguments.peerpass="${{ inputs.peerpass }}" \
-              -Pandroid.testInstrumentationRunnerArguments.third="${{ inputs.third }}" \
-              -Pandroid.testInstrumentationRunnerArguments.thirdemail="${{ inputs.thirdemail }}" \
-              -Pandroid.testInstrumentationRunnerArguments.thirdpass="${{ inputs.thirdpass }}"
+            ./gradlew connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.mode="${{ inputs.mode }}" -Pandroid.testInstrumentationRunnerArguments.email="${{ inputs.email }}" -Pandroid.testInstrumentationRunnerArguments.password="${{ inputs.password }}" -Pandroid.testInstrumentationRunnerArguments.code="${{ inputs.code }}" -Pandroid.testInstrumentationRunnerArguments.newemail="${{ inputs.newemail }}" -Pandroid.testInstrumentationRunnerArguments.peer="${{ inputs.peer }}" -Pandroid.testInstrumentationRunnerArguments.peeremail="${{ inputs.peeremail }}" -Pandroid.testInstrumentationRunnerArguments.peerpass="${{ inputs.peerpass }}" -Pandroid.testInstrumentationRunnerArguments.third="${{ inputs.third }}" -Pandroid.testInstrumentationRunnerArguments.thirdemail="${{ inputs.thirdemail }}" -Pandroid.testInstrumentationRunnerArguments.thirdpass="${{ inputs.thirdpass }}"
             adb pull /sdcard/Android/data/com.loom.app/files/shots ./shots || true
       - uses: actions/upload-artifact@v4
         if: always()
