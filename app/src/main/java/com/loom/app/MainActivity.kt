@@ -28,6 +28,8 @@ class MainActivity : Activity() {
     private var lastSeq = 0
     private var activeId: String? = null
     private var poll: Runnable? = null
+    private var activeMsgs: LinearLayout? = null
+    private var activeScroller: ScrollView? = null
     private val h = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -273,7 +275,7 @@ class MainActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(button("<-", filled = false).apply {
             layoutParams = LinearLayout.LayoutParams(dp(56), dp(44))
-            setOnClickListener { activeId = null; boot() }
+            setOnClickListener { activeId = null; activeMsgs = null; activeScroller = null; boot() }
         })
         top.addView(label(title, 17), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(top)
@@ -288,6 +290,8 @@ class MainActivity : Activity() {
         composer.addView(send)
         root.addView(composer)
         setContentView(root)
+        activeMsgs = msgs
+        activeScroller = scroller
         loadMessages(id, msgs, scroller)
         send.setOnClickListener {
             val body = field.text.toString().trim()
@@ -355,9 +359,16 @@ class MainActivity : Activity() {
                         convs = r.optJSONArray("conversations") ?: JSONArray()
                         val fresh = r.optJSONArray("messages") ?: JSONArray()
                         for (i in 0 until fresh.length()) lastSeq = maxOf(lastSeq, fresh.getJSONObject(i).optInt("seq", 0))
+                        var touchedActive = false
+                        for (i in 0 until fresh.length()) {
+                            if (fresh.getJSONObject(i).optString("conversation_id") == activeId) touchedActive = true
+                        }
                         runOnUiThread {
                             if (activeId == null) renderList(list)
-                            else if (fresh.length() > 0) toast("New message")
+                            else if (touchedActive) {
+                                val m = activeMsgs; val sc = activeScroller
+                                if (m != null && sc != null) loadMessages(activeId!!, m, sc)
+                            }
                         }
                     } else if (r.optInt("_status", 0) == 401) {
                         runOnUiThread { Api.cookie = null; prefs().edit().remove("cookie").apply(); authScreen() }
