@@ -40,7 +40,7 @@ jobs:
             ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -e mode "${{ inputs.mode }}" -e email "${{ inputs.email }}" -e password "${{ inputs.password }}" -e code "${{ inputs.code }}" -e newemail "${{ inputs.newemail }}" -e peer "${{ inputs.peer }}" -e peeremail "${{ inputs.peeremail }}" -e peerpass "${{ inputs.peerpass }}" -e third "${{ inputs.third }}" -e thirdemail "${{ inputs.thirdemail }}" -e thirdpass "${{ inputs.thirdpass }}" com.loom.app.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt || true
+            adb shell am instrument -w -e mode "${{ inputs.mode || '-' }}" -e email "${{ inputs.email || '-' }}" -e password "${{ inputs.password || '-' }}" -e code "${{ inputs.code || '-' }}" -e newemail "${{ inputs.newemail || '-' }}" -e peer "${{ inputs.peer || '-' }}" -e peeremail "${{ inputs.peeremail || '-' }}" -e peerpass "${{ inputs.peerpass || '-' }}" -e third "${{ inputs.third || '-' }}" -e thirdemail "${{ inputs.thirdemail || '-' }}" -e thirdpass "${{ inputs.thirdpass || '-' }}" com.loom.app.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt || true
             mkdir -p shots
             adb shell run-as com.loom.app ls -la files/shots || true
             adb exec-out run-as com.loom.app tar -cf - -C files shots > shots.tar || true
