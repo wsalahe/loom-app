@@ -310,6 +310,8 @@ class MainActivity : Activity() {
             if (!r.optBoolean("ok")) return@Thread
             val arr = r.optJSONArray("messages") ?: JSONArray()
             runOnUiThread {
+                val wasAtBottom = scroller.height + scroller.scrollY >= msgs.height - dp(48)
+                val firstLoad = msgs.childCount == 0
                 msgs.removeAllViews()
                 for (i in 0 until arr.length()) {
                     val m = arr.getJSONObject(i)
@@ -332,7 +334,7 @@ class MainActivity : Activity() {
                     val top = arr.getJSONObject(arr.length() - 1).optInt("seq", 0)
                     Thread { Api.post("/api/conversations/$id/read", JSONObject().put("seq", top)) }.start()
                 }
-                scroller.post { scroller.fullScroll(View.FOCUS_DOWN) }
+                if (firstLoad || wasAtBottom) scroller.post { scroller.fullScroll(View.FOCUS_DOWN) }
             }
         }.start()
     }

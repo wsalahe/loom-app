@@ -46,6 +46,11 @@ class LoomFlowTest {
         Thread.sleep(300)
     }
 
+    private fun openGroupAgain(title: String) {
+        if (!tapText(title)) return
+        Thread.sleep(2500)
+    }
+
     private fun launch() {
         val li = inst.targetContext.packageManager.getLaunchIntentForPackage("com.loom.app")!!
         li.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -153,19 +158,38 @@ class LoomFlowTest {
         Thread.sleep(2500)
         shot("08-group-opened.png")
 
-        val thirdCookie = loginCookie(arg("thirdemail"), arg("thirdpass"))
-        val (_, p3) = api("https://loomapp.us.ci", "/api/poll?since=0", null, thirdCookie)
-        val convs3 = p3.optJSONArray("conversations")!!
+        // The app created the group; find that exact group from its owner's list by title + newest.
+        val ownerCookie = loginCookie(email, pass)
+        val (_, pOwner) = api("https://loomapp.us.ci", "/api/poll?since=0", null, ownerCookie)
+        val ownConvs = pOwner.optJSONArray("conversations")!!
         var gid = ""
-        for (i in 0 until convs3.length()) {
-            val c = convs3.getJSONObject(i)
-            if (c.optString("kind") == "group") gid = c.optString("id")
+        var newest = 0L
+        for (i in 0 until ownConvs.length()) {
+            val c = ownConvs.getJSONObject(i)
+            if (c.optString("kind") == "group" && c.optString("title") == "Loom app group" && c.optLong("created_at") >= newest) {
+                newest = c.optLong("created_at"); gid = c.optString("id")
+            }
         }
+        val thirdCookie = loginCookie(arg("thirdemail"), arg("thirdpass"))
         assertTrue("group visible to third account", gid.isNotEmpty())
         api("https://loomapp.us.ci", "/api/conversations/$gid/messages",
             JSONObject().put("body", "Message from the third member"), thirdCookie)
         assertTrue("third member message arrives", waitText("Message from the third member", 20000))
         shot("09-group-message.png")
+
+        // ---- a poll must not wipe a half-typed message or move the reader's scroll ----
+        typeAt(0, "draft that must survive a poll")
+        api("https://loomapp.us.ci", "/api/conversations/$gid/messages",
+            JSONObject().put("body", "Poll must not wipe the draft"), thirdCookie)
+        Thread.sleep(6000)
+        val stillThere = device.findObjects(By.clazz("android.widget.EditText"))
+            .any { it.text?.contains("draft that must survive") == true }
+        shot("10-draft-survives-poll.png")
+        assertTrue("half-typed message survived a poll", stillThere)
+        tapText("<-")
+        Thread.sleep(1500)
+        assertTrue("third member message arrives", waitText("Poll must not wipe the draft", 8000))
+        openGroupAgain("Loom app group")
 
         // ---- unread badge: peer writes while we sit on the list ----
         tapText("<-")
