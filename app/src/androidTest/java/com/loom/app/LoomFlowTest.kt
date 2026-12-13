@@ -23,8 +23,7 @@ class LoomFlowTest {
 
     private fun arg(k: String): String = args.getString(k) ?: ""
     private fun shotDir(): File {
-        val ext = inst.targetContext.getExternalFilesDir(null)
-        val dir = if (ext != null) File(ext, "shots") else File("/sdcard/Android/data/com.loom.app/files/shots")
+        val dir = File(inst.targetContext.filesDir, "shots")
         dir.mkdirs()
         return dir
     }
