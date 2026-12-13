@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private var activeId: String? = null
     private var poll: Runnable? = null
     private var activeMsgs: LinearLayout? = null
+    private var searchQuery: String = ""
     private var activeScroller: ScrollView? = null
     private val h = Handler(Looper.getMainLooper())
 
@@ -189,6 +190,7 @@ class MainActivity : Activity() {
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) {
                 val q = e?.toString()?.trim() ?: ""
+                searchQuery = q
                 if (q.length < 2) { renderList(list); return }
                 Thread {
                     val r = Api.get("/api/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"))
@@ -366,7 +368,7 @@ class MainActivity : Activity() {
                             if (fresh.getJSONObject(i).optString("conversation_id") == activeId) touchedActive = true
                         }
                         runOnUiThread {
-                            if (activeId == null) renderList(list)
+                            if (activeId == null && searchQuery.length < 2) renderList(list)
                             else if (touchedActive) {
                                 val m = activeMsgs; val sc = activeScroller
                                 if (m != null && sc != null) loadMessages(activeId!!, m, sc)
