@@ -1,0 +1,55 @@
+name: android
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {description: "signup or login", required: true, default: "login"}
+      email: {required: false, default: ""}
+      password: {required: false, default: ""}
+      code: {required: false, default: ""}
+      newemail: {required: false, default: ""}
+      peer: {required: false, default: "loomqa2"}
+      peeremail: {required: false, default: ""}
+      peerpass: {required: false, default: ""}
+      third: {required: false, default: "loomqa3"}
+      thirdemail: {required: false, default: ""}
+      thirdpass: {required: false, default: ""}
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build APK
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Run flow on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            ./gradlew connectedDebugAndroidTest --no-daemon \
+              -Pandroid.testInstrumentationRunnerArguments.mode="${{ inputs.mode }}" \
+              -Pandroid.testInstrumentationRunnerArguments.email="${{ inputs.email }}" \
+              -Pandroid.testInstrumentationRunnerArguments.password="${{ inputs.password }}" \
+              -Pandroid.testInstrumentationRunnerArguments.code="${{ inputs.code }}" \
+              -Pandroid.testInstrumentationRunnerArguments.newemail="${{ inputs.newemail }}" \
+              -Pandroid.testInstrumentationRunnerArguments.peer="${{ inputs.peer }}" \
+              -Pandroid.testInstrumentationRunnerArguments.peeremail="${{ inputs.peeremail }}" \
+              -Pandroid.testInstrumentationRunnerArguments.peerpass="${{ inputs.peerpass }}" \
+              -Pandroid.testInstrumentationRunnerArguments.third="${{ inputs.third }}" \
+              -Pandroid.testInstrumentationRunnerArguments.thirdemail="${{ inputs.thirdemail }}" \
+              -Pandroid.testInstrumentationRunnerArguments.thirdpass="${{ inputs.thirdpass }}"
+            adb pull /sdcard/Android/data/com.loom.app/files/shots ./shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: loom-shots, path: shots}
