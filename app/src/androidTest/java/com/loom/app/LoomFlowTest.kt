@@ -22,10 +22,16 @@ class LoomFlowTest {
     private val args: Bundle = InstrumentationRegistry.getArguments()
 
     private fun arg(k: String): String = args.getString(k) ?: ""
-    private fun shotDir(): File = File(inst.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
+    private fun shotDir(): File {
+        val ext = inst.targetContext.getExternalFilesDir(null)
+        val dir = if (ext != null) File(ext, "shots") else File("/sdcard/Android/data/com.loom.app/files/shots")
+        dir.mkdirs()
+        return dir
+    }
 
     private fun shot(name: String) {
         Thread.sleep(600)
+        android.util.Log.i("LoomShot", "writing " + File(shotDir(), name).absolutePath)
         val bmp = inst.uiAutomation.takeScreenshot()
         FileOutputStream(File(shotDir(), name)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
