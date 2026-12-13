@@ -47,8 +47,9 @@ class LoomFlowTest {
     }
 
     private fun launch() {
-        inst.targetContext.startActivity(inst.targetContext.packageManager.getLaunchIntentForPackage("com.loom.app")
-            .apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK) })
+        val li = inst.targetContext.packageManager.getLaunchIntentForPackage("com.loom.app")!!
+        li.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        inst.targetContext.startActivity(li)
         device.wait(Until.hasObject(By.pkg("com.loom.app").depth(0)), 15000)
         Thread.sleep(1500)
     }
@@ -76,7 +77,8 @@ class LoomFlowTest {
         c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Origin", "https://loomapp.us.ci")
         c.outputStream.use { it.write(JSONObject().put("email", email).put("password", pass).toString().toByteArray()) }
         c.inputStream.use { it.readText() }
-        return c.headerFields["Set-Cookie"]!!.first().substringBefore(";")
+        val raw = c.getHeaderField("Set-Cookie") ?: ""
+        return raw.substringBefore(";")
     }
 
     @Test
