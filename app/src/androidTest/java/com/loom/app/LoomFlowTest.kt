@@ -76,7 +76,7 @@ class LoomFlowTest {
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Origin", "https://loomapp.us.ci")
         c.outputStream.use { it.write(JSONObject().put("email", email).put("password", pass).toString().toByteArray()) }
-        c.inputStream.use { it.readText() }
+        c.inputStream.bufferedReader().use { it.readText() }
         val raw = c.getHeaderField("Set-Cookie") ?: ""
         return raw.substringBefore(";")
     }
