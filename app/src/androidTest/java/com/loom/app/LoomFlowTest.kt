@@ -205,10 +205,42 @@ class LoomFlowTest {
         shot("10-unread-badge.png")
         assertTrue("badge visible", waitText("1", 8000) || waitText("Loom", 2000))
 
-        // ---- search ----
-        typeAt(0, "third member")
-        Thread.sleep(3000)
-        shot("11-search.png")
-        assertTrue("search results", waitText("Message from the third member", 12000))
+        // ---- one send must produce exactly one bubble ----
+        val stamp = System.currentTimeMillis().toString().takeLast(6)
+        val oneBubble = "ONEBUBBLE$stamp"
+        tapText("Loom QA Two")
+        Thread.sleep(2500)
+        typeAt(0, oneBubble)
+        tapText("Send")
+        Thread.sleep(6000)
+        val bubbles = device.findObjects(By.textContains(oneBubble)).size
+        shot("12-one-bubble.png")
+        assertTrue("exactly one bubble for one send (found $bubbles)", bubbles == 1)
+        tapText("<-")
+        Thread.sleep(2500)
+
+        // ---- search: a marker that is in one conversation and in no preview ----
+        val marker = "MARKER$stamp"
+        api("https://loomapp.us.ci", "/api/conversations/$convId/messages",
+            JSONObject().put("body", "hidden line with $marker inside"), peerCookie)
+        api("https://loomapp.us.ci", "/api/conversations/$convId/messages",
+            JSONObject().put("body", "preview line written after the marker"), peerCookie)
+        Thread.sleep(4000)
+        typeAt(0, marker)
+        Thread.sleep(4000)
+        fun markerRows(): Int = device.findObjects(By.textContains(marker))
+            .count { it.className != "android.widget.EditText" }
+        val rows1 = markerRows()
+        val groupHidden = !device.hasObject(By.textContains("Loom QA group"))
+        shot("13-search-filtered.png")
+        assertTrue("search shows exactly one matching row (found $rows1)", rows1 == 1)
+        assertTrue("search hides the other conversations", groupHidden)
+
+        Thread.sleep(9000)
+        val rows2 = markerRows()
+        val groupHidden2 = !device.hasObject(By.textContains("Loom QA group"))
+        shot("14-search-after-poll.png")
+        assertTrue("search row survives two poll cycles (found $rows2)", rows2 == 1)
+        assertTrue("list is still filtered after polling", groupHidden2)
     }
 }
